@@ -1,0 +1,90 @@
+<div class="panel" [class.panel--operativo]="config.compacto" [class.panel--visita]="panelPropio()" [class.panel--supervision]="config.filtrosCocina" [class.panel--admin]="config.nombre === 'Administración'">
+  <aside class="panel__lateral">
+    <a class="panel__marca" routerLink="./" aria-label="La Ramadita">
+      <span class="panel__logo">
+        <app-icono nombre="llama" [tamano]="22" />
+      </span>
+      <span class="panel__marca-texto">La Ramadita</span>
+    </a>
+
+    <nav class="panel__menu" aria-label="Secciones del panel">
+      <p class="panel__seccion">Operaciones</p>
+      @for (item of config.menu; track item.ruta) {
+        <a
+          class="panel__item"
+          [routerLink]="item.ruta || './'"
+          routerLinkActive="panel__item--activo"
+          [routerLinkActiveOptions]="{ exact: item.ruta === '' }"
+          [attr.title]="item.etiqueta"
+          [class.panel__item--pendiente]="item.disponible === false"
+        >
+          <span class="panel__item-icono">
+            <app-icono [nombre]="item.icono" />
+            @if (avisoDe(item) > 0) {
+              <span class="panel__aviso">{{ avisoDe(item) }}</span>
+            }
+          </span>
+          <span class="panel__item-texto">{{ item.etiqueta }}</span>
+          <span class="panel__item-ir" aria-hidden="true">
+            <app-icono nombre="flecha" [tamano]="16" />
+          </span>
+        </a>
+      }
+    </nav>
+
+    <div class="panel__pie">
+      @if (usuario()) {
+        <p class="panel__cuenta" [attr.title]="fechaHoy()">
+          <span class="panel__cuenta-texto">
+            <b>{{ tituloPanel() }}</b>
+            <small>{{ fechaHoy() }}</small>
+          </span>
+        </p>
+      }
+      <button type="button" class="panel__salir" (click)="cerrarSesion()" title="Cerrar sesión">
+        <app-icono nombre="salir" [tamano]="18" />
+        <span class="panel__salir-largo">Cerrar sesión</span>
+        <span class="panel__salir-corto">Salir</span>
+      </button>
+    </div>
+  </aside>
+
+  <div class="panel__cuerpo">
+    @if (config.compacto && panelPropio(); as destino) {
+      <nav class="panel__retorno-operativo" aria-label="Volver a mi panel">
+        <a class="panel__regresar" [routerLink]="destino" [attr.aria-label]="'Volver a ' + rolEtiqueta()">
+          <app-icono nombre="volver" [tamano]="16" /> Volver a {{ rolEtiqueta() }}
+        </a>
+      </nav>
+    }
+    @if (mostrarAvisosOperativos) {
+      <app-mesero-globo />
+    }
+    <header class="panel__superior">
+      <div class="panel__contexto">
+        <span class="eyebrow">{{ cabecera().rotulo }}</span>
+        <strong>{{ cabecera().seccion }}</strong>
+      </div>
+
+      @if (usuario(); as u) {
+        <div class="panel__usuario">
+          @if (panelPropio(); as destino) {
+            <a class="panel__regresar" [routerLink]="destino" title="Volver a mi panel">
+              <app-icono nombre="volver" [tamano]="16" />
+              <span>Volver a {{ rolEtiqueta() }}</span>
+            </a>
+          }
+          <span class="panel__avatar" aria-hidden="true"><span>{{ iniciales() }}</span><i></i></span>
+          <span class="panel__quien">
+            <b>{{ nombreCompleto() }}</b>
+            <small>{{ correo() }}</small>
+          </span>
+        </div>
+      }
+    </header>
+
+    <main class="panel__contenido">
+      <router-outlet />
+    </main>
+  </div>
+</div>

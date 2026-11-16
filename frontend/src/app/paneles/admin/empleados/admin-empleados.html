@@ -1,0 +1,213 @@
+<app-encabezado-pagina descripcion="Aquí están quienes trabajan, tengan o no cuenta para entrar.">
+  <button acciones type="button" class="btn btn-primary d-inline-flex align-items-center gap-2" (click)="abrirCrear()">
+    <app-icono nombre="mas" [tamano]="16" />
+    Registrar empleado
+  </button>
+</app-encabezado-pagina>
+
+@if (aviso(); as texto) {
+  <div class="lr-aviso" [class.lr-aviso--alerta]="avisoError()" role="status">
+    <app-icono [nombre]="avisoError() ? 'alerta' : 'listo'" [tamano]="18" />
+    <span>{{ texto }}</span>
+    <button type="button" class="lr-accion" aria-label="Cerrar aviso" (click)="cerrarAviso()">
+      <app-icono nombre="cerrar" [tamano]="16" />
+    </button>
+  </div>
+}
+
+<div class="lr-herramientas" role="search">
+  <label class="lr-buscador">
+    <app-icono nombre="buscar" [tamano]="16" />
+    <input type="search" placeholder="Buscar por nombre o DNI" [value]="busqueda()" (input)="actualizarBusqueda($event)" />
+  </label>
+
+  <select class="form-select" aria-label="Filtrar por cargo" [value]="cargo()" (change)="actualizarCargo($event)">
+    <option value="">Todos los cargos</option>
+    @for (c of cargos(); track c.id) {
+      <option [value]="c.nombre">{{ c.nombre }}</option>
+    }
+  </select>
+
+  <app-segmento etiqueta="Estado" [opciones]="estados" [(valor)]="estado" />
+</div>
+
+@if (filtrados().length === 0) {
+  <app-tabla-listado
+    [columnas]="columnas"
+    [total]="0"
+    vacioIcono="empleados"
+    [vacioTitulo]="vacioPorFiltro() ? 'Ningún empleado coincide con la búsqueda' : 'Todavía no hay empleados registrados'"
+    [vacioDescripcion]="
+      vacioPorFiltro()
+        ? 'Prueba con otro nombre, DNI, cargo o estado.'
+        : 'Cuando registres trabajadores aparecerán aquí con su cargo, contacto y si tienen o no cuenta de acceso.'
+    "
+  />
+} @else {
+  <div class="lr-tabla-marco--escritorio">
+  <app-tabla-listado [columnas]="columnas" [total]="filtrados().length">
+    @for (empleado of filtrados(); track empleado.id) {
+      <tr filas>
+        <td>
+          <strong>{{ nombreDe(empleado) }}</strong>
+        </td>
+        <td>{{ empleado.dni || '—' }}</td>
+        <td>{{ empleado.cargo.nombre }}</td>
+        <td>{{ empleado.telefono || '—' }}</td>
+        <td>{{ empleado.correoPersonal || '—' }}</td>
+        <td>
+          <span
+            class="lr-estado"
+            [class.lr-estado--activo]="!!empleado.usuario"
+            [class.lr-estado--alerta]="!empleado.usuario"
+          >
+            {{ empleado.usuario ? 'Sí' : 'No' }}
+          </span>
+        </td>
+        <td>
+          <span class="lr-estado {{ claseEstado(empleado) }}">{{ etiquetaEstado(empleado) }}</span>
+        </td>
+        <td class="num lr-tabla__acciones">
+          <div class="lr-acciones">
+            @if (empleado.archivado) {
+              <button type="button" class="lr-accion" title="Ver detalles" (click)="abrirVer(empleado)">
+                <app-icono nombre="ver" [tamano]="16" />
+              </button>
+            } @else {
+              <button type="button" class="lr-accion" title="Editar" (click)="abrirEditar(empleado)">
+                <app-icono nombre="editar" [tamano]="16" />
+              </button>
+              <button type="button" class="lr-accion" title="Eliminar" (click)="abrirEliminar(empleado)">
+                <app-icono nombre="eliminar" [tamano]="16" />
+              </button>
+            }
+          </div>
+        </td>
+      </tr>
+    }
+  </app-tabla-listado>
+  </div>
+
+  <div class="lr-tarjetas-listado">
+    @for (empleado of filtrados(); track empleado.id) {
+      <article class="lr-tarjeta lr-tarjeta-fila">
+        <header>
+          <div>
+            <strong>{{ nombreDe(empleado) }}</strong>
+            <small>{{ empleado.cargo.nombre }} · DNI {{ empleado.dni || '—' }}</small>
+          </div>
+          <span class="lr-estado {{ claseEstado(empleado) }}">{{ etiquetaEstado(empleado) }}</span>
+        </header>
+        <dl>
+          <dt>Teléfono</dt>
+          <dd>{{ empleado.telefono || '—' }}</dd>
+          <dt>Correo</dt>
+          <dd>{{ empleado.correoPersonal || '—' }}</dd>
+          <dt>Tiene usuario</dt>
+          <dd>
+            <span
+              class="lr-estado"
+              [class.lr-estado--activo]="!!empleado.usuario"
+              [class.lr-estado--alerta]="!empleado.usuario"
+            >
+              {{ empleado.usuario ? 'Sí' : 'No' }}
+            </span>
+          </dd>
+        </dl>
+        <div class="lr-acciones">
+          @if (empleado.archivado) {
+            <button type="button" class="lr-accion" title="Ver detalles" (click)="abrirVer(empleado)">
+              <app-icono nombre="ver" [tamano]="16" />
+            </button>
+          } @else {
+            <button type="button" class="lr-accion" title="Editar" (click)="abrirEditar(empleado)">
+              <app-icono nombre="editar" [tamano]="16" />
+            </button>
+            <button type="button" class="lr-accion" title="Eliminar" (click)="abrirEliminar(empleado)">
+              <app-icono nombre="eliminar" [tamano]="16" />
+            </button>
+          }
+        </div>
+      </article>
+    }
+  </div>
+}
+
+@if (dialogo() === 'crear' || dialogo() === 'editar') {
+  <app-dialogo
+    eyebrow="Personal"
+    [titulo]="dialogo() === 'crear' ? 'Registrar empleado' : 'Editar empleado'"
+    descripcion="Aquí anotas los datos del empleado. El usuario se crea aparte."
+    (cerrar)="cerrarDialogo()"
+  >
+    <app-empleado-formulario
+      [empleado]="seleccionado()"
+      [cargos]="cargos()"
+      [error]="errorFormulario()"
+      [etiquetaGuardar]="dialogo() === 'crear' ? 'Registrar empleado' : 'Guardar cambios'"
+      (guardar)="guardar($event)"
+      (cancelar)="cerrarDialogo()"
+    />
+  </app-dialogo>
+}
+
+@if (dialogo() === 'ver' && seleccionado(); as empleado) {
+  <app-dialogo
+    eyebrow="Personal"
+    [titulo]="nombreDe(empleado)"
+    descripcion="Este registro está archivado."
+    (cerrar)="cerrarDialogo()"
+  >
+    <div class="lr-alta-ficha lr-receta-modal">
+      <section class="lr-receta-datos">
+        <div class="lr-formulario">
+          <div>
+            <span class="form-label">DNI</span>
+            <p class="mb-0">{{ empleado.dni || '—' }}</p>
+          </div>
+          <div>
+            <span class="form-label">Cargo</span>
+            <p class="mb-0">{{ empleado.cargo.nombre }}</p>
+          </div>
+          <div>
+            <span class="form-label">Teléfono</span>
+            <p class="mb-0">{{ empleado.telefono || '—' }}</p>
+          </div>
+          <div>
+            <span class="form-label">Correo</span>
+            <p class="mb-0">{{ empleado.correoPersonal || '—' }}</p>
+          </div>
+          <div>
+            <span class="form-label">Archivado</span>
+            <p class="mb-0">{{ fechaDe(empleado.fechaArchivado) }}</p>
+          </div>
+          <div>
+            <span class="form-label">Registrado</span>
+            <p class="mb-0">{{ fechaDe(empleado.fechaCreacion) }}</p>
+          </div>
+        </div>
+      </section>
+      <div class="lr-formulario__pie">
+        <button type="button" class="btn btn-outline-secondary" (click)="cerrarDialogo()">Cerrar</button>
+      </div>
+    </div>
+  </app-dialogo>
+}
+
+@if (dialogo() === 'eliminar' && seleccionado(); as empleado) {
+  <app-dialogo
+    eyebrow="Personal"
+    titulo="Eliminar empleado"
+    descripcion="Este empleado dejará de aparecer en el listado operativo, pero su información e historial se conservarán."
+    (cerrar)="cerrarDialogo()"
+  >
+    @if (errorFormulario(); as texto) {
+      <div class="alert alert-danger py-2 small" role="alert">{{ texto }}</div>
+    }
+    <p class="mb-3">{{ nombreDe(empleado) }} quedará archivado. Si tiene usuario, esa cuenta tampoco podrá iniciar sesión.</p>
+    <div class="lr-formulario__pie">
+      <button type="button" class="btn btn-outline-secondary" (click)="cerrarDialogo()">Cancelar</button>
+      <button type="button" class="btn btn-primary" (click)="confirmarEliminar()">Eliminar</button>
+    </div>
+  </app-dialogo>
+}

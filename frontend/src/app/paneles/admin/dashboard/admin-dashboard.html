@@ -1,0 +1,40 @@
+<app-filtros-consulta [(periodo)]="periodo" [(unidad)]="unidad" [(desde)]="desde" [(hasta)]="hasta" />
+@if (consulta.cargando()) { <p class="ad-caption" role="status">Consultando información…</p> }
+@if (consulta.error(); as error) { <div class="alert alert-danger py-2 small" role="alert">{{ error }} <button class="btn btn-sm btn-outline-danger ms-2" (click)="consulta.reintentar()">Reintentar</button></div> }
+@if (datos().rango.error; as error) { <p class="alert alert-danger py-2 small" role="alert">{{ error }}</p> }
+@if (comparacion(); as contexto) {
+  <div class="dashboard-comparacion" role="note" aria-label="Fechas de los datos">
+    <strong>{{ contexto.actual }}</strong>
+    @if (contexto.anterior) { <span>{{ contexto.anterior }}</span> }
+  </div>
+}
+<app-kpis-admin [indicadores]="indicadores()"><app-hora-pico [datos]="datos()" [unidad]="unidad()" /></app-kpis-admin>
+
+<div class="ad-grid">
+  <app-grafico-admin [titulo]="datos().rango.dias === 1 ? 'Tus ventas por hora' : 'Tus ventas por día'" [descripcion]="datos().rango.dias === 1 ? 'Cuánto se cobró en cada hora' : 'Cuánto se cobró cada día'"
+    [datos]="evolucion()" [series]="['Restaurante', 'Pollería']" nota="Importes cobrados. Los fondos de apertura y los movimientos de caja no son ventas." />
+  <app-grafico-admin [titulo]="unidad() === 'consolidado' ? 'Cuánto vendió cada negocio' : 'Ventas en mesas y para llevar'"
+    [descripcion]="unidad() === 'consolidado' ? 'Ventas de Restaurante y Pollería en las fechas elegidas' : 'Cuánto se cobró en cada tipo de atención'" tipo="dona" [datos]="participacion()" centro="Cobrado" />
+</div>
+
+<div class="ad-grid">
+  <section class="ad-panel">
+    <header class="ad-panel__head"><div><h3>Resumen de ventas</h3><p>Lo cobrado en las fechas elegidas, separado por negocio.</p></div><a class="ad-link" routerLink="/admin/reportes" [queryParams]="{ vista: 'dia' }">Ver análisis <app-icono nombre="flecha" [tamano]="14" /></a></header>
+    <div class="ad-scroll">
+      <table class="ad-table"><thead><tr><th>Negocio</th><th class="num">Dinero cobrado</th><th class="num">Cuentas pagadas</th><th class="num">Promedio por cuenta</th></tr></thead><tbody>
+        @for (u of porUnidad(); track u.unidad) {
+          <tr><td><span class="ad-unit" [class.ad-unit--polleria]="u.unidad === 'polleria'"><i></i>{{ u.nombre }}</span></td><td class="num"><strong>{{ soles(u.total) }}</strong>@if (comparar()) { <small [class.ad-positive]="u.sube" [class.ad-negative]="!u.sube">{{ u.cambio }}</small> }</td><td class="num">{{ numero(u.cuentas) }}</td><td class="num">{{ soles(u.ticket) }}</td></tr>
+        }
+      </tbody></table>
+    </div>
+    <footer class="ad-panel__foot">Cada cuenta pagada corresponde a una mesa atendida o a un pedido para llevar.</footer>
+  </section>
+  <section class="ad-panel">
+    <header class="ad-panel__head"><div><h3>Para tener en cuenta</h3><p>Señales que merecen una revisión</p></div><app-icono nombre="campana" [tamano]="17" /></header>
+    <ul class="ad-issues">
+      <li><app-icono nombre="caja" [tamano]="17" /><div><strong>{{ diferencias().length }} {{ diferencias().length === 1 ? 'cierre con diferencia' : 'cierres con diferencia' }}</strong><p>Revisa responsables, efectivo contado y movimientos.</p></div><a class="ad-link" routerLink="/admin/control-caja">Revisar <app-icono nombre="flecha" [tamano]="13" /></a></li>
+      <li><app-icono nombre="inventario" [tamano]="17" /><div><strong>{{ datos().stockBajo }} insumos por debajo del mínimo</strong><p>Inventario compartido.</p></div><a class="ad-link" routerLink="/supervision/inventario">Ver <app-icono nombre="flecha" [tamano]="13" /></a></li>
+      <li><app-icono nombre="reloj" [tamano]="17" /><div><strong>{{ datos().cuentasPendientes }} cuentas por cobrar</strong><p>{{ soles(datos().pendientes) }} pendientes · estado actual.</p></div><a class="ad-link" routerLink="/caja/cobros">Ver <app-icono nombre="flecha" [tamano]="13" /></a></li>
+    </ul>
+  </section>
+</div>

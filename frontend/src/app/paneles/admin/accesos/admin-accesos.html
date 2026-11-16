@@ -1,0 +1,15 @@
+<div class="ad-access-intro">
+  <app-icono nombre="escudo" [tamano]="24" />
+  <p>Entra a la operación cuando lo necesites.<small>Conservas tu misma cuenta y tu rol de administrador en todos los paneles.</small></p>
+</div>
+<section class="ad-access-grid" aria-label="Accesos a los paneles operativos">
+  @for (a of accesos; track a.rol) {
+    <a class="ad-access" [routerLink]="rutaDe(a.rol)">
+      <div class="ad-access__top"><app-icono [nombre]="a.icono" [tamano]="24" /><div><small>Panel operativo</small><h2>{{ a.titulo }}</h2></div></div>
+      <p>{{ a.descripcion }}</p>
+      <span class="ad-access__scope">{{ a.alcance }}</span>
+      <span class="ad-access__open">Abrir panel de {{ etiquetaDe(a.rol) }} <app-icono nombre="accesos" [tamano]="17" /></span>
+    </a>
+  }
+</section>
+<p class="small text-secondary mt-4 d-flex align-items-center gap-2"><app-icono nombre="volver" [tamano]="15" />Al lado de tu nombre, en cada panel, encontrarás «Volver a Administrador».</p>
